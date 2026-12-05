@@ -25,7 +25,7 @@ jobs:
     env:
       PROD: ${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ github.event.workflow_run.head_sha }}" }
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: npm }

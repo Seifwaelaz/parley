@@ -1,0 +1,10 @@
+# Optional: real MongoDB + Redis locally.
+#   docker compose up -d
+#   MONGODB_URL=mongodb://localhost:27017 REDIS_URL=redis://localhost:6379 npm run dev
+services:
+  mongo:
+    image: mongo:8
+    ports: ["27017:27017"]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]

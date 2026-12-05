@@ -120,8 +120,8 @@ npm run dev      # API on :3001 (in-memory MongoDB) + Vite on http://localhost:5
 1. Create a Vercel project. Add a **MongoDB Atlas** free cluster and **Upstash Redis** from the
    Vercel Marketplace, then set `TOKEN_SECRET`. One free Upstash database can be shared with other
    apps: keys and pub/sub channels are namespaced by `REDIS_KEY_PREFIX`.
-2. Add GitHub secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `MONGODB_URL`
-   (optionally `VERCEL_AUTOMATION_BYPASS_SECRET` for preview smoke tests).
+2. Add GitHub secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
+   and optionally `VERCEL_AUTOMATION_BYPASS_SECRET` for preview smoke tests. MongoDB indexes and validators are applied by the Vercel build (`npm run vercel-build`).
 3. Push to `main`. CI runs, then the deploy workflow applies indexes, deploys, and smoke-tests.
 
 > WebSockets on Vercel Functions became generally available in 2026. Everything is verified

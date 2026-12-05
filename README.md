@@ -6,7 +6,7 @@ Create a room, share the link, chat. No sign-up. Built to show **realtime system
 horizontally** and **document-database modelling** in TypeScript: **Socket.IO** over WebSockets,
 **MongoDB**, **Redis pub/sub**, a **Hono** REST API, and a **React 19** SPA, deployed on **Vercel**.
 
-**Live demo:** https://YOUR-APP.vercel.app
+**Live demo:** https://parley-fawn-iota.vercel.app
 
 ![Chat room with stats panel](docs/room.png)
 
@@ -117,9 +117,11 @@ npm run dev      # API on :3001 (in-memory MongoDB) + Vite on http://localhost:5
 
 ## Deploying (all on free tiers)
 
-1. Create a Vercel project. Add a **MongoDB Atlas** free cluster and **Upstash Redis** from the
-   Vercel Marketplace, then set `TOKEN_SECRET`. One free Upstash database can be shared with other
-   apps: keys and pub/sub channels are namespaced by `REDIS_KEY_PREFIX`.
+1. Create a Vercel project and add **Upstash Redis** from the Vercel Marketplace (one free
+   database can be shared with other apps: keys and pub/sub channels are namespaced by
+   `REDIS_KEY_PREFIX`). Create a free **MongoDB Atlas** cluster at cloud.mongodb.com (allow
+   access from `0.0.0.0/0`, since Vercel has no fixed IPs), then add `MONGODB_URL` and
+   `TOKEN_SECRET` with `vercel env add`.
 2. Add GitHub secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
    and optionally `VERCEL_AUTOMATION_BYPASS_SECRET` for preview smoke tests. MongoDB indexes and validators are applied by the Vercel build (`npm run build:vercel`).
 3. Push to `main`. CI runs, then the deploy workflow applies indexes, deploys, and smoke-tests.

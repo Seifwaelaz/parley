@@ -1,6 +1,6 @@
 # Parley: realtime chat rooms on WebSockets, MongoDB and Redis
 
-[![CI](https://github.com/OWNER/parley/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/parley/actions/workflows/ci.yml)
+[![CI](https://github.com/Seifwaelaz/parley/actions/workflows/ci.yml/badge.svg)](https://github.com/Seifwaelaz/parley/actions/workflows/ci.yml)
 
 Create a room, share the link, chat. No sign-up. Built to show **realtime systems that scale
 horizontally** and **document-database modelling** in TypeScript: **Socket.IO** over WebSockets,

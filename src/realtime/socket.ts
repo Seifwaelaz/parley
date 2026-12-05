@@ -65,6 +65,14 @@ export function createRealtime(httpServer: HttpServer, ctx: AppContext) {
     next();
   });
 
+  /**
+   * Fire-and-forget work (presence updates, heartbeats) must never throw unhandled:
+   * an unhandled rejection from a Redis hiccup could take the whole process down.
+   */
+  const background = (what: string, work: Promise<unknown>) => {
+    work.catch((err: unknown) => ctx.log.warn(`${what} failed`, err));
+  };
+
   const broadcastPresence = async (s: string) => {
     io.to(channel(s)).emit("presence", { online: await ctx.presence.online(s) });
   };
@@ -125,7 +133,7 @@ export function createRealtime(httpServer: HttpServer, ctx: AppContext) {
       await socket.join(channel(s));
       socket.data.rooms.add(s);
       await ctx.presence.join(s, socket.id, guest);
-      void broadcastPresence(s);
+      background("presence broadcast", broadcastPresence(s));
       return { ok: true, room: toPublicRoom(room) };
     });
 
@@ -133,7 +141,7 @@ export function createRealtime(httpServer: HttpServer, ctx: AppContext) {
       await socket.leave(channel(s));
       socket.data.rooms.delete(s);
       await ctx.presence.leave(s, socket.id);
-      void broadcastPresence(s);
+      background("presence broadcast", broadcastPresence(s));
     });
 
     on(
@@ -217,7 +225,10 @@ export function createRealtime(httpServer: HttpServer, ctx: AppContext) {
 
     socket.on("disconnecting", () => {
       for (const s of socket.data.rooms) {
-        void ctx.presence.leave(s, socket.id).then(() => broadcastPresence(s));
+        background(
+          "presence leave",
+          ctx.presence.leave(s, socket.id).then(() => broadcastPresence(s)),
+        );
       }
     });
   });
@@ -226,7 +237,7 @@ export function createRealtime(httpServer: HttpServer, ctx: AppContext) {
   const heartbeat = setInterval(() => {
     for (const socket of io.of("/").sockets.values()) {
       for (const s of (socket.data as SocketData).rooms ?? [])
-        void ctx.presence.heartbeat(s, socket.id);
+        background("presence heartbeat", ctx.presence.heartbeat(s, socket.id));
     }
   }, HEARTBEAT_MS);
   heartbeat.unref();

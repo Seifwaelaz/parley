@@ -11,6 +11,7 @@ import {
   createMongo,
   createRoom,
   next,
+  presenceUntil,
   startInstance,
   type Instance,
 } from "./helpers.js";
@@ -297,13 +298,13 @@ describe("presence & typing", () => {
   it("tracks who's online across instances and drops guests who leave", async () => {
     const { room } = await createRoom(a.url);
     const alice = await joined(a, room.slug, "Alice");
-    const presence = next<{ online: { name: string }[] }>(alice.socket, "presence");
+    const bothOnline = presenceUntil(alice.socket, (n) => n.includes("Bob"));
     const bob = await joined(b, room.slug, "Bob");
-    expect((await presence).online.map((g) => g.name).sort()).toEqual(["Alice", "Bob"]);
+    expect(await bothOnline).toEqual(["Alice", "Bob"]);
 
-    const afterLeave = next<{ online: { name: string }[] }>(alice.socket, "presence");
+    const afterLeave = presenceUntil(alice.socket, (n) => !n.includes("Bob"));
     bob.socket.close();
-    expect((await afterLeave).online.map((g) => g.name)).toEqual(["Alice"]);
+    expect(await afterLeave).toEqual(["Alice"]);
   });
 
   it("ages out sockets of a crashed instance", async () => {

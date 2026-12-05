@@ -108,3 +108,26 @@ export function next<T = unknown>(socket: Socket, event: string, ms = 3000): Pro
 }
 
 export type { AppContext };
+
+/**
+ * Resolves with the first "presence" update whose online names satisfy `match`.
+ * Presence broadcasts are fire-and-forget, so an earlier update (e.g. your own join)
+ * can still arrive after you start listening; waiting for the expected state avoids races.
+ */
+export function presenceUntil(socket: Socket, match: (names: string[]) => boolean, ms = 5000) {
+  return new Promise<string[]>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.off("presence", onPresence);
+      reject(new Error("timed out waiting for expected presence"));
+    }, ms);
+    const onPresence = ({ online }: { online: { name: string }[] }) => {
+      const names = online.map((g) => g.name).sort();
+      if (match(names)) {
+        clearTimeout(timer);
+        socket.off("presence", onPresence);
+        resolve(names);
+      }
+    };
+    socket.on("presence", onPresence);
+  });
+}

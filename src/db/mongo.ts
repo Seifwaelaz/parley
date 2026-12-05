@@ -71,10 +71,14 @@ export async function connectMongo(url: string | undefined, dbName: string): Pro
  * Creates collections with server-side JSON Schema validation, plus indexes.
  * Idempotent: run on every deploy (`npm run db:setup`) and on dev/test startup.
  */
-export async function setupDatabase(db: Db): Promise<void> {
-  const existing = new Set(
-    (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name),
+export async function setupDatabase(db: Db): Promise<{ changed: string[] }> {
+  const existing = new Map(
+    (await db.listCollections().toArray()).map((c) => [
+      c.name,
+      (c as { options?: { validator?: unknown } }).options?.validator,
+    ]),
   );
+  const changed: string[] = [];
 
   const validators = {
     rooms: {
@@ -117,10 +121,24 @@ export async function setupDatabase(db: Db): Promise<void> {
   };
 
   // The database itself rejects malformed documents, whichever code path wrote them.
+  // Validators are only modified when they actually differ: `collMod` needs the
+  // dbAdmin role, which a least-privilege app user (Atlas "readWrite") doesn't have,
+  // so routine deploys must not depend on it.
   for (const [name, validator] of Object.entries(validators)) {
-    if (existing.has(name))
-      await db.command({ collMod: name, validator, validationLevel: "strict" });
-    else await db.createCollection(name, { validator, validationLevel: "strict" });
+    if (!existing.has(name)) {
+      await db.createCollection(name, { validator, validationLevel: "strict" });
+      changed.push(name);
+    } else if (JSON.stringify(existing.get(name)) !== JSON.stringify(validator)) {
+      try {
+        await db.command({ collMod: name, validator, validationLevel: "strict" });
+        changed.push(name);
+      } catch (err) {
+        throw new Error(
+          `The "${name}" validator changed, but this database user can't update it (needs the dbAdmin role, or update it once in Atlas).`,
+          { cause: err },
+        );
+      }
+    }
   }
 
   await db.collection("rooms").createIndexes([
@@ -133,4 +151,5 @@ export async function setupDatabase(db: Db): Promise<void> {
     { key: { roomId: 1, clientId: 1 }, unique: true, name: "dedupe" },
     { key: { expiresAt: 1 }, expireAfterSeconds: 0, name: "ttl" },
   ]);
+  return { changed };
 }

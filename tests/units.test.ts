@@ -69,8 +69,9 @@ describe("database setup", () => {
   });
   afterAll(() => mongo.close());
 
-  it("is idempotent: re-running updates validators instead of failing", async () => {
-    await expect(setupDatabase(mongo.db)).resolves.toBeUndefined();
+  it("is idempotent and needs no collMod (dbAdmin) when nothing changed", async () => {
+    // createMongo() already ran setup once; a second run must be a no-op.
+    await expect(setupDatabase(mongo.db)).resolves.toEqual({ changed: [] });
     const info = await mongo.db.listCollections({ name: "messages" }).toArray();
     expect((info[0] as { options?: { validator?: unknown } }).options?.validator).toBeDefined();
   });

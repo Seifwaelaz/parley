@@ -32,7 +32,7 @@ jobs:
       - run: npm ci
       - name: Pull Vercel settings
         run: npx vercel pull --yes --environment=${{ env.PROD == 'true' && 'production' || 'preview' }} --token=${{ secrets.VERCEL_TOKEN }}
-      # MongoDB validators/indexes are applied by the Vercel build itself (npm run vercel-build).
+      # MongoDB validators/indexes are applied by the Vercel build itself (npm run build:vercel).
       - run: npx vercel build ${{ env.PROD == 'true' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
       - name: Deploy
         id: deploy

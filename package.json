@@ -6,7 +6,7 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "concurrently -k -n api,web -c cyan,magenta \"tsx watch --env-file-if-exists=.env src/main.ts\" \"vite\"",
@@ -22,7 +22,7 @@
     "db:setup": "tsx scripts/db-setup.ts",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm test",
     "prepare": "simple-git-hooks || true",
-    "vercel-build": "tsx scripts/db-setup.ts --if-configured && vite build"
+    "build:vercel": "tsx scripts/db-setup.ts --if-configured && vite build"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

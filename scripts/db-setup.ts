@@ -17,8 +17,10 @@ if (!config.MONGODB_URL) {
 }
 const mongo = await connectMongo(config.MONGODB_URL, config.MONGODB_DB);
 try {
-  await setupDatabase(mongo.db);
-  console.log("Database ready: validators and indexes applied.");
+  const { changed } = await setupDatabase(mongo.db);
+  console.log(
+    `Database ready (${changed.length ? `created/updated: ${changed.join(", ")}` : "no schema changes"}).`,
+  );
 } finally {
   await mongo.close();
 }

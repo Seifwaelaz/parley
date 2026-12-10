@@ -1,6 +1,7 @@
 name: Deploy
 
-# After CI passes: PR → preview (+ smoke test, PR comment); main → db:setup → production.
+# After CI passes: PR → preview (+ smoke test, PR comment); main → production.
+# Vercel builds it, and the build runs db:setup before the new version goes live.
 on:
   workflow_run:
     workflows: [CI]
@@ -30,13 +31,13 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
-      - name: Pull Vercel settings
-        run: npx vercel pull --yes --environment=${{ env.PROD == 'true' && 'production' || 'preview' }} --token=${{ secrets.VERCEL_TOKEN }}
-      # MongoDB validators/indexes are applied by the Vercel build itself (npm run build:vercel).
-      - run: npx vercel build ${{ env.PROD == 'true' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
+      # Built on Vercel, not on this runner: the build (npm run build:vercel) applies the
+      # MongoDB validators/indexes, which needs the sensitive MONGODB_URL and TOKEN_SECRET.
+      # `vercel pull` doesn't hand sensitive values to an outside build, so a prebuilt
+      # deploy from here can't do that step.
       - name: Deploy
         id: deploy
-        run: echo "url=$(npx vercel deploy --prebuilt ${{ env.PROD == 'true' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }})" >> "$GITHUB_OUTPUT"
+        run: echo "url=$(npx vercel deploy ${{ env.PROD == 'true' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }})" >> "$GITHUB_OUTPUT"
       - name: Smoke test
         run: >-
           curl --fail --retry 5 --retry-all-errors --retry-delay 5
